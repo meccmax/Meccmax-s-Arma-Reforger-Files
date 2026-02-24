@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REFORGER CONFIG EDITOR</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0c0e;
+    --panel: #0f1317;
+    --panel2: #141920;
+    --border: #1e2830;
+    --border-bright: #2a3a48;
+    --accent: #c8a84b;
+    --accent2: #e8c46a;
+    --danger: #c84b4b;
+    --success: #4bc86e;
+    --text: #c8d4dc;
+    --text-dim: #5a6a78;
+    --text-muted: #3a4a58;
+    --highlight: #1a2830;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--panel);
+    border-bottom: 2px solid var(--accent);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    transform: rotate(45deg);
+  }
+
+  .logo-icon span { transform: rotate(-45deg); display: block; }
+
+  .logo-text {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .logo-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .status-bar {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  #status-text { color: var(--accent); }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    border: 1.5px solid var(--border-bright);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    outline: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.15s;
+    z-index: -1;
+  }
+
+  .btn:hover { color: var(--bg); border-color: var(--accent); }
+  .btn:hover::after { transform: scaleX(1); }
+
+  .btn-primary { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger::after { background: var(--danger); }
+  .btn-success { border-color: var(--success); color: var(--success); }
+  .btn-success::after { background: var(--success); }
+  .btn-sm { padding: 5px 12px; font-size: 11px; }
+
+  /* ─── LAYOUT ─── */
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    height: calc(100vh - 56px);
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+
+  .sidebar-section {
+    margin-bottom: 4px;
+  }
+
+  .sidebar-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    padding: 8px 16px 4px;
+    text-transform: uppercase;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-left: 3px solid transparent;
+    transition: all 0.12s;
+  }
+
+  .sidebar-item:hover { background: var(--highlight); color: var(--text); }
+  .sidebar-item.active { background: var(--highlight); color: var(--accent); border-left-color: var(--accent); }
+
+  .sidebar-item .dot {
+    width: 6px; height: 6px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sidebar-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0;
+  }
+
+  .backup-list {
+    padding: 0 8px;
+  }
+
+  .backup-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.12s;
+    border-radius: 2px;
+    margin-bottom: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .backup-item:hover { border-color: var(--border-bright); color: var(--text); background: var(--highlight); }
+  .backup-item .bk-name { color: var(--accent); display: block; font-size: 9px; }
+  .backup-item .bk-time { display: block; font-size: 9px; color: var(--text-muted); }
+
+  /* ─── MAIN CONTENT ─── */
+  .main {
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ─── TABS ─── */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ─── SECTION CARD ─── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel2);
+  }
+
+  .card-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title::before {
+    content: '';
+    width: 3px;
+    height: 16px;
+    background: var(--accent);
+    display: block;
+  }
+
+  .card-body { padding: 20px; }
+
+  /* ─── FORM GRID ─── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  select,
+  textarea {
+    background: var(--bg);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    padding: 8px 12px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.12s;
+    width: 100%;
+    border-radius: 0;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    background: var(--highlight);
+  }
+
+  input[type="checkbox"] {
+    width: 16px; height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .checkbox-row label { margin: 0; font-size: 12px; cursor: pointer; }
+
+  select option { background: var(--panel2); }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .input-row input { flex: 1; }
+
+  /* ─── MODS TABLE ─── */
+  .mods-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .mods-search {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .search-prefix {
+    background: var(--panel2);
+    border: 1px solid var(--border-bright);
+    border-right: none;
+    padding: 8px 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .mods-search input { border-left: none; }
+
+  .mods-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .mod-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .mod-table thead tr {
+    background: var(--panel2);
+    border-bottom: 2px solid var(--border-bright);
+  }
+
+  .mod-table th {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: normal;
+  }
+
+  .mod-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  .mod-table tbody tr:hover { background: var(--highlight); }
+
+  .mod-table td {
+    padding: 10px 12px;
+    vertical-align: middle;
+  }
+
+  .mod-table td:first-child { width: 36px; }
+
+  .mod-id {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .mod-name { font-weight: 500; }
+
+  .mod-version {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  .badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 6px;
+    border: 1px solid;
+  }
+
+  .badge-required { border-color: var(--accent); color: var(--accent); }
+  .badge-optional { border-color: var(--text-muted); color: var(--text-muted); }
+
+  .drag-handle {
+    cursor: grab;
+    color: var(--text-muted);
+    font-size: 16px;
+    padding: 4px;
+    user-select: none;
+  }
+
+  .drag-handle:active { cursor: grabbing; }
+
+  .mod-table tr.dragging { opacity: 0.4; }
+  .mod-table tr.drag-over { border-top: 2px solid var(--accent); }
+
+  /* ─── ADD MOD FORM ─── */
+  .add-mod-panel {
+    background: var(--highlight);
+    border: 1px solid var(--accent);
+    padding: 20px;
+    margin-top: 16px;
+    display: none;
+  }
+
+  .add-mod-panel.open { display: block; animation: slideDown 0.2s ease; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .add-mod-grid {
+    display: grid;
+    grid-template-columns: 2fr 3fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+
+  /* ─── JSON PREVIEW ─── */
+  .json-preview {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text);
+    max-height: 500px;
+    overflow-y: auto;
+    white-space: pre;
+    tab-size: 2;
+  }
+
+  /* Syntax highlighting */
+  .json-key { color: #7ec8e3; }
+  .json-str { color: #98d49a; }
+  .json-num { color: #e8a87c; }
+  .json-bool { color: #c792ea; }
+
+  /* ─── NOTIFICATIONS ─── */
+  .toast-container {
+    position: fixed;
+    top: 70px;
+    right: 20px;
+    z-index: 9998;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    background: var(--panel2);
+    border: 1px solid var(--border-bright);
+    border-left: 3px solid var(--accent);
+    padding: 10px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    max-width: 300px;
+    animation: toastIn 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toast.success { border-left-color: var(--success); }
+  .toast.danger { border-left-color: var(--danger); }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border-bright);
+    border-top: 3px solid var(--accent);
+    width: 500px;
+    max-width: 95vw;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    padding: 0 4px;
+    transition: color 0.12s;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* ─── PLATFORM CHIPS ─── */
+  .platform-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .chip {
+    padding: 6px 14px;
+    border: 1.5px solid var(--border-bright);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.12s;
+    color: var(--text-dim);
+  }
+
+  .chip.selected { border-color: var(--accent); color: var(--accent); background: rgba(200,168,75,0.08); }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  .sep { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .file-drop-zone {
+    border: 2px dashed var(--border-bright);
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-dim);
+  }
+
+  .file-drop-zone:hover, .file-drop-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(200,168,75,0.04);
+    color: var(--text);
+  }
+
+  .file-drop-zone .drop-icon {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .file-drop-zone p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ─── VALIDATOR ─── */
+  .val-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .val-stat {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .val-stat-num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 36px;
+    line-height: 1;
+  }
+  .val-stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .val-stat.errors .val-stat-num { color: var(--danger); }
+  .val-stat.warnings .val-stat-num { color: #e8a84b; }
+  .val-stat.ok .val-stat-num { color: var(--success); }
+  .val-result-list { display: flex; flex-direction: column; gap: 6px; }
+  .val-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+  .val-item.error { border-left: 3px solid var(--danger); }
+  .val-item.warning { border-left: 3px solid #e8a84b; }
+  .val-item.info { border-left: 3px solid var(--accent); }
+  .val-item.pass { border-left: 3px solid var(--success); }
+  .val-icon {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    flex-shrink: 0;
+    margin-top: 1px;
+    width: 16px;
+  }
+  .val-item.error .val-icon { color: var(--danger); }
+  .val-item.warning .val-icon { color: #e8a84b; }
+  .val-item.info .val-icon { color: var(--accent); }
+  .val-item.pass .val-icon { color: var(--success); }
+  .val-text { flex: 1; }
+  .val-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+  .val-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .val-path {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    padding: 2px 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    flex-shrink: 0;
+    align-self: center;
+  }
+  .val-filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .val-filter {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border: 1px solid var(--border-bright);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .val-filter.active { border-color: var(--accent); color: var(--accent); background: rgba(200,168,75,0.08); }
+  .val-empty {
+    text-align: center;
+    padding: 40px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon"><span>R</span></div>
+    <div>
+      <div class="logo-text">REFORGER CFG</div>
+      <div class="logo-sub">SERVER CONFIG EDITOR // v1.0</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="status-bar">STATUS: <span id="status-text">NO FILE LOADED</span></div>
+    <label for="file-input" class="btn btn-sm">LOAD JSON</label>
+    <input type="file" id="file-input" accept=".json" style="display:none">
+    <button class="btn btn-sm btn-success" onclick="saveConfig()">EXPORT JSON</button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Sections</div>
+      <div class="sidebar-item active" onclick="showTab('network')">
+        <span class="dot"></span> Network
+      </div>
+      <div class="sidebar-item" onclick="showTab('game')">
+        <span class="dot"></span> Game
+      </div>
+      <div class="sidebar-item" onclick="showTab('rcon')">
+        <span class="dot"></span> RCON
+      </div>
+      <div class="sidebar-item" onclick="showTab('properties')">
+        <span class="dot"></span> Game Properties
+      </div>
+      <div class="sidebar-item" onclick="showTab('mods')">
+        <span class="dot"></span> Mods
+      </div>
+      <div class="sidebar-item" onclick="showTab('operating')">
+        <span class="dot"></span> Operating
+      </div>
+      <div class="sidebar-item" onclick="showTab('json')">
+        <span class="dot"></span> JSON Preview
+      </div>
+      <div class="sidebar-item" onclick="showTab('validator')">
+        <span class="dot"></span> Validator <span id="val-badge" style="display:none;margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:9px;padding:1px 5px;border:1px solid var(--danger);color:var(--danger);"></span>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Backups</div>
+      <div class="backup-list" id="backup-list">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted);padding:6px 8px;">No backups yet</div>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+    <div style="padding: 8px 16px;">
+      <button class="btn btn-sm" style="width:100%" onclick="document.getElementById('load-modal').classList.add('open')">LOAD EXAMPLE</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- NETWORK TAB -->
+    <div class="tab-content active" id="tab-network">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Network Binding</div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Bind Address</label>
+              <input type="text" id="bindAddress" placeholder="0.0.0.0">
+            </div>
+            <div class="form-group">
+              <label>Bind Port</label>
+              <input type="number" id="bindPort" placeholder="2402">
+            </div>
+            <div class="form-group">
+              <label>Public Address</label>
+              <input type="text" id="publicAddress" placeholder="Your server IP">
+            </div>
+            <div class="form-group">
+              <label>Public Port</label>
+              <input type="number" id="publicPort" placeholder="2402">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">A2S Query</div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>A2S Address</label>
+              <input type="text" id="a2sAddress" placeholder="Your server IP">
+            </div>
+            <div class="form-group">
+              <label>A2S Port</label>
+              <input type="number" id="a2sPort" placeholder="2403">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME TAB -->
+    <div class="tab-content" id="tab-game">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Server Identity</div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Server Name</label>
+              <input type="text" id="gameName" placeholder="My Reforger Server">
+            </div>
+            <div class="form-group">
+              <label>Server Password</label>
+              <input type="password" id="gamePassword" placeholder="Leave blank for public">
+            </div>
+            <div class="form-group">
+              <label>Admin Password</label>
+              <input type="password" id="gamePasswordAdmin" placeholder="Admin password">
+            </div>
+            <div class="form-group full">
+              <label>Scenario ID</label>
+              <input type="text" id="gameScenarioId" placeholder="{XXXXXXXXXXXXXXXX}Missions/File.conf">
+            </div>
+            <div class="form-group">
+              <label>Max Players</label>
+              <input type="number" id="gameMaxPlayers" placeholder="64" min="1" max="256">
+            </div>
+            <div class="form-group">
+              <label>Visible in Browser</label>
+              <div class="checkbox-row" style="margin-top:8px">
+                <input type="checkbox" id="gameVisible">
+                <label for="gameVisible">Show server in server browser</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Cross Platform</label>
+              <div class="checkbox-row" style="margin-top:8px">
+                <input type="checkbox" id="gameCrossPlatform">
+                <label for="gameCrossPlatform">Enable cross-platform play</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="form-group">
+            <label>Supported Platforms</label>
+            <div class="platform-chips" style="margin-top:8px" id="platform-chips">
+              <div class="chip" data-val="PLATFORM_PC" onclick="toggleChip(this)">PC</div>
+              <div class="chip" data-val="PLATFORM_XBL" onclick="toggleChip(this)">XBOX</div>
+              <div class="chip" data-val="PLATFORM_PSN" onclick="toggleChip(this)">PSN</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RCON TAB -->
+    <div class="tab-content" id="tab-rcon">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">RCON Configuration</div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>RCON Address</label>
+              <input type="text" id="rconAddress" placeholder="0.0.0.0">
+            </div>
+            <div class="form-group">
+              <label>RCON Port</label>
+              <input type="number" id="rconPort" placeholder="2405">
+            </div>
+            <div class="form-group">
+              <label>RCON Password</label>
+              <input type="password" id="rconPassword" placeholder="RCON password">
+            </div>
+            <div class="form-group">
+              <label>Permission Level</label>
+              <select id="rconPermission">
+                <option value="admin">Admin</option>
+                <option value="monitor">Monitor</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Whitelist (one IP per line)</label>
+              <textarea id="rconWhitelist" placeholder="Leave blank for no whitelist"></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Blacklist (one IP per line)</label>
+              <textarea id="rconBlacklist" placeholder="Leave blank for no blacklist"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME PROPERTIES TAB -->
+    <div class="tab-content" id="tab-properties">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Game Properties</div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Server Max View Distance (m)</label>
+              <input type="number" id="propMaxViewDist" placeholder="1600" min="500" max="10000">
+            </div>
+            <div class="form-group">
+              <label>Network View Distance (m)</label>
+              <input type="number" id="propNetViewDist" placeholder="1500" min="500" max="5000">
+            </div>
+            <div class="form-group">
+              <label>Min Grass Distance (m)</label>
+              <input type="number" id="propGrassDist" placeholder="50" min="0" max="500">
+            </div>
+            <div class="form-group" style="align-self:end">
+              <div class="checkbox-row">
+                <input type="checkbox" id="propThirdPerson">
+                <label for="propThirdPerson">Disable Third Person</label>
+              </div>
+              <div class="checkbox-row">
+                <input type="checkbox" id="propFastValidation">
+                <label for="propFastValidation">Fast Validation</label>
+              </div>
+              <div class="checkbox-row">
+                <input type="checkbox" id="propBattleye">
+                <label for="propBattleye">BattlEye Anti-Cheat</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="checkbox-row">
+                <input type="checkbox" id="propVONUI">
+                <label for="propVONUI">Disable VON UI</label>
+              </div>
+              <div class="checkbox-row">
+                <input type="checkbox" id="propVONDirectUI">
+                <label for="propVONDirectUI">Disable VON Direct Speech UI</label>
+              </div>
+              <div class="checkbox-row">
+                <input type="checkbox" id="propVONCrossFaction">
+                <label for="propVONCrossFaction">VON Can Transmit Cross-Faction</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODS TAB -->
+    <div class="tab-content" id="tab-mods">
+      <div class="card">
+        <div class="card-header" style="position:sticky;top:0;z-index:51;background:var(--panel2);">
+          <div class="card-title">Mods</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-sm" onclick="exportModList()">EXPORT LIST</button>
+            <button class="btn btn-sm" onclick="sortMods()">SORT A-Z</button>
+            <button class="btn btn-sm btn-primary" onclick="toggleAddMod()">+ ADD MOD</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="mods-toolbar" style="position:sticky;top:0;z-index:50;background:var(--panel);padding:12px 0 8px;margin:-4px 0 8px;">
+            <div class="mods-search">
+              <div class="search-prefix">SEARCH</div>
+              <input type="text" id="mod-search" placeholder="Filter mods..." oninput="filterMods()">
+            </div>
+            <div class="mods-count" id="mods-count">0 MODS</div>
+          </div>
+
+          <div style="overflow-x:auto">
+            <table class="mod-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Mod ID</th>
+                  <th>Name</th>
+                  <th>Version</th>
+                  <th>Required</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mods-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="add-mod-panel" id="add-mod-panel">
+            <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:2px;font-size:14px;color:var(--accent);margin-bottom:14px;text-transform:uppercase;">Add New Mod</div>
+            <div class="add-mod-grid">
+              <div class="form-group">
+                <label>Mod ID</label>
+                <input type="text" id="new-mod-id" placeholder="5965550F24A0C152">
+              </div>
+              <div class="form-group">
+                <label>Mod Name</label>
+                <input type="text" id="new-mod-name" placeholder="My Awesome Mod">
+              </div>
+              <div class="form-group">
+                <label>Version</label>
+                <input type="text" id="new-mod-version" placeholder="1.0.0">
+              </div>
+              <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-success" onclick="addMod()">ADD</button>
+              </div>
+            </div>
+            <div class="checkbox-row" style="margin-top:10px">
+              <input type="checkbox" id="new-mod-required" checked>
+              <label for="new-mod-required">Required (clients must have this mod)</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OPERATING TAB -->
+    <div class="tab-content" id="tab-operating">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Operating</div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Join Queue Max Size</label>
+              <input type="number" id="opJoinQueue" placeholder="12" min="0" max="100">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VALIDATOR TAB -->
+    <div class="tab-content" id="tab-validator">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Config Validator</div>
+          <button class="btn btn-sm btn-primary" onclick="runValidator()">&#9654; RUN VALIDATION</button>
+        </div>
+        <div class="card-body">
+          <div class="val-summary">
+            <div class="val-stat errors">
+              <div class="val-stat-num" id="val-error-count">&#8212;</div>
+              <div class="val-stat-label">Errors</div>
+            </div>
+            <div class="val-stat warnings">
+              <div class="val-stat-num" id="val-warn-count">&#8212;</div>
+              <div class="val-stat-label">Warnings</div>
+            </div>
+            <div class="val-stat ok">
+              <div class="val-stat-num" id="val-pass-count">&#8212;</div>
+              <div class="val-stat-label">Passed</div>
+            </div>
+          </div>
+          <div class="val-filter-bar">
+            <button class="val-filter active" id="vf-all" onclick="setValFilter('all')">ALL</button>
+            <button class="val-filter" id="vf-error" onclick="setValFilter('error')">ERRORS</button>
+            <button class="val-filter" id="vf-warning" onclick="setValFilter('warning')">WARNINGS</button>
+            <button class="val-filter" id="vf-pass" onclick="setValFilter('pass')">PASSED</button>
+            <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted);margin-left:auto" id="val-last-run"></span>
+          </div>
+          <div id="val-results">
+            <div class="val-empty">&#9670; RUN VALIDATION TO CHECK YOUR CONFIG</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JSON PREVIEW TAB -->
+    <div class="tab-content" id="tab-json">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">JSON Preview</div>
+          <button class="btn btn-sm btn-success" onclick="saveConfig()">EXPORT JSON</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="json-preview" id="json-preview"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- LOAD EXAMPLE MODAL -->
+<div class="modal-overlay" id="load-modal">
+  <div class="modal">
+    <div class="modal-header">
+      Load Config
+      <button class="modal-close" onclick="document.getElementById('load-modal').classList.remove('open')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-dim);margin-bottom:16px;font-size:13px;">Paste JSON config or drag & drop a .json file below.</p>
+      <div class="file-drop-zone" id="drop-zone" onclick="document.getElementById('file-input2').click()">
+        <span class="drop-icon">📂</span>
+        <p>DROP JSON FILE HERE</p>
+        <p style="margin-top:4px;color:var(--text-muted)">or click to browse</p>
+      </div>
+      <input type="file" id="file-input2" accept=".json" style="display:none">
+      <div class="sep"></div>
+      <div class="form-group">
+        <label>Or Paste JSON</label>
+        <textarea id="paste-json" placeholder='{"bindAddress":"0.0.0.0",...}' style="min-height:120px;font-family:Share Tech Mono,monospace;font-size:11px"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="document.getElementById('load-modal').classList.remove('open')">CANCEL</button>
+      <button class="btn btn-primary" onclick="loadFromPaste()">LOAD</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let config = {};
+let mods = [];
+let backups = [];
+let currentFile = null;
+let dragSrc = null;
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change', e => loadFile(e.target.files[0]));
+document.getElementById('file-input2').addEventListener('change', e => { loadFile(e.target.files[0]); document.getElementById('load-modal').classList.remove('open'); });
+
+// Drag & drop
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) { loadFile(e.dataTransfer.files[0]); document.getElementById('load-modal').classList.remove('open'); }
+});
+
+// Live update JSON preview when switching to that tab
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'json') updateJsonPreview();
+}
+
+// ─── FILE LOADING ─────────────────────────────────────────────────────────────
+function loadFile(file) {
+  if (!file) return;
+  currentFile = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      populateForm(parsed);
+      toast('Config loaded: ' + file.name, 'success');
+      document.getElementById('status-text').textContent = file.name.toUpperCase();
+    } catch(err) {
+      toast('Invalid JSON: ' + err.message, 'danger');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function loadFromPaste() {
+  const txt = document.getElementById('paste-json').value.trim();
+  if (!txt) return;
+  try {
+    const parsed = JSON.parse(txt);
+    populateForm(parsed);
+    document.getElementById('load-modal').classList.remove('open');
+    toast('Config loaded from paste', 'success');
+    document.getElementById('status-text').textContent = 'PASTED CONFIG';
+  } catch(err) {
+    toast('Invalid JSON: ' + err.message, 'danger');
+  }
+}
+
+// ─── POPULATE FORM ────────────────────────────────────────────────────────────
+function populateForm(cfg) {
+  config = cfg;
+
+  setVal('bindAddress', cfg.bindAddress);
+  setVal('bindPort', cfg.bindPort);
+  setVal('publicAddress', cfg.publicAddress);
+  setVal('publicPort', cfg.publicPort);
+
+  if (cfg.a2s) {
+    setVal('a2sAddress', cfg.a2s.address);
+    setVal('a2sPort', cfg.a2s.port);
+  }
+
+  if (cfg.rcon) {
+    setVal('rconAddress', cfg.rcon.address);
+    setVal('rconPort', cfg.rcon.port);
+    setVal('rconPassword', cfg.rcon.password);
+    setVal('rconPermission', cfg.rcon.permission);
+    setVal('rconWhitelist', (cfg.rcon.whitelist || []).join('\n'));
+    setVal('rconBlacklist', (cfg.rcon.blacklist || []).join('\n'));
+  }
+
+  if (cfg.game) {
+    const g = cfg.game;
+    setVal('gameName', g.name);
+    setVal('gamePassword', g.password);
+    setVal('gamePasswordAdmin', g.passwordAdmin);
+    setVal('gameScenarioId', g.scenarioId);
+    setVal('gameMaxPlayers', g.maxPlayers);
+    setChk('gameVisible', g.visible);
+    setChk('gameCrossPlatform', g.crossPlatform);
+
+    // Platforms
+    document.querySelectorAll('#platform-chips .chip').forEach(c => {
+      c.classList.toggle('selected', (g.supportedPlatforms || []).includes(c.dataset.val));
+    });
+
+    if (g.gameProperties) {
+      const p = g.gameProperties;
+      setVal('propMaxViewDist', p.serverMaxViewDistance);
+      setVal('propNetViewDist', p.networkViewDistance);
+      setVal('propGrassDist', p.serverMinGrassDistance);
+      setChk('propThirdPerson', p.disableThirdPerson);
+      setChk('propFastValidation', p.fastValidation);
+      setChk('propBattleye', p.battlEye);
+      setChk('propVONUI', p.VONDisableUI);
+      setChk('propVONDirectUI', p.VONDisableDirectSpeechUI);
+      setChk('propVONCrossFaction', p.VONCanTransmitCrossFaction);
+    }
+
+    mods = g.mods ? [...g.mods] : [];
+    renderMods();
+  }
+
+  if (cfg.operating && cfg.operating.joinQueue) {
+    setVal('opJoinQueue', cfg.operating.joinQueue.maxSize);
+  }
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el && val !== undefined && val !== null) el.value = val;
+}
+
+function setChk(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.checked = !!val;
+}
+
+// ─── MODS RENDER ─────────────────────────────────────────────────────────────
+function renderMods(filter = '') {
+  const tbody = document.getElementById('mods-tbody');
+  const search = filter.toLowerCase();
+  const filtered = mods.filter(m => !search || m.name.toLowerCase().includes(search) || m.modId.toLowerCase().includes(search));
+
+  tbody.innerHTML = filtered.map((m, i) => `
+    <tr draggable="true" data-idx="${mods.indexOf(m)}"
+        ondragstart="dragStart(event,${mods.indexOf(m)})"
+        ondragover="dragOver(event)"
+        ondrop="dropMod(event,${mods.indexOf(m)})"
+        ondragend="dragEnd()">
+      <td><span class="drag-handle" title="Drag to reorder">⠿</span></td>
+      <td><span class="mod-id">${m.modId}</span></td>
+      <td class="mod-name">${escHtml(m.name)}</td>
+      <td><span class="mod-version">${escHtml(m.version)}</span></td>
+      <td><span class="badge ${m.required ? 'badge-required' : 'badge-optional'}">${m.required ? 'REQ' : 'OPT'}</span></td>
+      <td>
+        <button class="btn btn-sm btn-danger" onclick="removeMod(${mods.indexOf(m)})">REMOVE</button>
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('mods-count').textContent = mods.length + ' MOD' + (mods.length !== 1 ? 'S' : '');
+}
+
+function filterMods() {
+  renderMods(document.getElementById('mod-search').value);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function removeMod(idx) {
+  makeBackup();
+  mods.splice(idx, 1);
+  renderMods(document.getElementById('mod-search').value);
+  toast('Mod removed');
+}
+
+function sortMods() {
+  makeBackup();
+  mods.sort((a, b) => a.name.localeCompare(b.name));
+  renderMods();
+  toast('Mods sorted alphabetically');
+}
+
+function toggleAddMod() {
+  const panel = document.getElementById('add-mod-panel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) document.getElementById('new-mod-id').focus();
+}
+
+function addMod() {
+  const id = document.getElementById('new-mod-id').value.trim();
+  const name = document.getElementById('new-mod-name').value.trim();
+  const version = document.getElementById('new-mod-version').value.trim();
+  const required = document.getElementById('new-mod-required').checked;
+
+  if (!id || !name) { toast('Mod ID and Name are required', 'danger'); return; }
+
+  makeBackup();
+  mods.push({ modId: id, name, version: version || '1.0.0', required });
+  renderMods();
+
+  document.getElementById('new-mod-id').value = '';
+  document.getElementById('new-mod-name').value = '';
+  document.getElementById('new-mod-version').value = '';
+  document.getElementById('add-mod-panel').classList.remove('open');
+  toast('Mod "' + name + '" added', 'success');
+}
+
+// ─── DRAG & DROP MODS ────────────────────────────────────────────────────────
+function dragStart(e, idx) { dragSrc = idx; e.currentTarget.classList.add('dragging'); }
+function dragEnd() { document.querySelectorAll('.mod-table tr').forEach(r => { r.classList.remove('dragging','drag-over'); }); }
+function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dropMod(e, idx) {
+  e.preventDefault();
+  if (dragSrc === idx) return;
+  makeBackup();
+  const moved = mods.splice(dragSrc, 1)[0];
+  mods.splice(idx, 0, moved);
+  renderMods();
+  toast('Mod order updated');
+}
+
+// ─── PLATFORM CHIPS ──────────────────────────────────────────────────────────
+function toggleChip(el) { el.classList.toggle('selected'); }
+
+// ─── BUILD CONFIG ─────────────────────────────────────────────────────────────
+function buildConfig() {
+  const getWhiteBlack = id => {
+    const val = document.getElementById(id).value.trim();
+    return val ? val.split('\n').map(s => s.trim()).filter(Boolean) : [];
+  };
+
+  const platforms = [...document.querySelectorAll('#platform-chips .chip.selected')].map(c => c.dataset.val);
+
+  return {
+    bindAddress: document.getElementById('bindAddress').value || '0.0.0.0',
+    bindPort: +document.getElementById('bindPort').value || 2402,
+    publicAddress: document.getElementById('publicAddress').value || '',
+    publicPort: +document.getElementById('publicPort').value || 2402,
+    a2s: {
+      address: document.getElementById('a2sAddress').value || '',
+      port: +document.getElementById('a2sPort').value || 2403
+    },
+    rcon: {
+      address: document.getElementById('rconAddress').value || '0.0.0.0',
+      port: +document.getElementById('rconPort').value || 2405,
+      password: document.getElementById('rconPassword').value || '',
+      permission: document.getElementById('rconPermission').value || 'admin',
+      blacklist: getWhiteBlack('rconBlacklist'),
+      whitelist: getWhiteBlack('rconWhitelist')
+    },
+    game: {
+      name: document.getElementById('gameName').value || '',
+      password: document.getElementById('gamePassword').value || '',
+      passwordAdmin: document.getElementById('gamePasswordAdmin').value || '',
+      admins: config.game?.admins || [],
+      scenarioId: document.getElementById('gameScenarioId').value || '',
+      maxPlayers: +document.getElementById('gameMaxPlayers').value || 64,
+      visible: document.getElementById('gameVisible').checked,
+      crossPlatform: document.getElementById('gameCrossPlatform').checked,
+      supportedPlatforms: platforms,
+      gameProperties: {
+        serverMaxViewDistance: +document.getElementById('propMaxViewDist').value || 1600,
+        serverMinGrassDistance: +document.getElementById('propGrassDist').value || 50,
+        networkViewDistance: +document.getElementById('propNetViewDist').value || 1500,
+        disableThirdPerson: document.getElementById('propThirdPerson').checked,
+        fastValidation: document.getElementById('propFastValidation').checked,
+        battlEye: document.getElementById('propBattleye').checked,
+        VONDisableUI: document.getElementById('propVONUI').checked,
+        VONDisableDirectSpeechUI: document.getElementById('propVONDirectUI').checked,
+        VONCanTransmitCrossFaction: document.getElementById('propVONCrossFaction').checked
+      },
+      mods: mods
+    },
+    operating: {
+      joinQueue: {
+        maxSize: +document.getElementById('opJoinQueue').value || 12
+      }
+    }
+  };
+}
+
+// ─── JSON PREVIEW ─────────────────────────────────────────────────────────────
+function updateJsonPreview() {
+  const json = JSON.stringify(buildConfig(), null, 2);
+  document.getElementById('json-preview').innerHTML = syntaxHighlight(json);
+}
+
+function syntaxHighlight(json) {
+  return json
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, match => {
+      let cls = 'json-num';
+      if (/^"/.test(match)) {
+        cls = /:$/.test(match) ? 'json-key' : 'json-str';
+      } else if (/true|false/.test(match)) {
+        cls = 'json-bool';
+      }
+      return `<span class="${cls}">${match}</span>`;
+    });
+}
+
+// ─── SAVE ─────────────────────────────────────────────────────────────────────
+function saveConfig() {
+  makeBackup();
+  const cfg = buildConfig();
+  const json = JSON.stringify(cfg, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = currentFile || 'server.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Config exported: ' + (currentFile || 'server.json'), 'success');
+}
+
+// ─── BACKUPS ──────────────────────────────────────────────────────────────────
+function makeBackup() {
+  const cfg = buildConfig();
+  const now = new Date();
+  const ts = now.toLocaleTimeString('en-US', { hour12: false });
+  const label = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + ts;
+  backups.unshift({ ts: label, cfg: JSON.parse(JSON.stringify(cfg)) });
+  if (backups.length > 10) backups.pop();
+  renderBackups();
+}
+
+function renderBackups() {
+  const list = document.getElementById('backup-list');
+  if (!backups.length) { list.innerHTML = '<div style="font-family:Share Tech Mono,monospace;font-size:10px;color:var(--text-muted);padding:6px 8px;">No backups yet</div>'; return; }
+  list.innerHTML = backups.map((b, i) => `
+    <div class="backup-item" onclick="restoreBackup(${i})">
+      <span class="bk-name">BACKUP ${backups.length - i}</span>
+      <span class="bk-time">${b.ts}</span>
+    </div>
+  `).join('');
+}
+
+function restoreBackup(idx) {
+  makeBackup();
+  populateForm(backups[idx + 1]?.cfg || backups[idx].cfg);
+  toast('Backup restored: ' + backups[idx].ts, 'success');
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = (type === 'success' ? '✓ ' : type === 'danger' ? '✗ ' : '◆ ') + msg;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 2500);
+}
+
+// ─── LOAD EXAMPLE CONFIG ──────────────────────────────────────────────────────
+const blankConfig = {"bindAddress":"0.0.0.0","bindPort":2402,"publicAddress":"","publicPort":2402,"a2s":{"address":"","port":2403},"rcon":{"address":"0.0.0.0","port":2405,"password":"","permission":"admin","blacklist":[],"whitelist":[]},"game":{"name":"","password":"","passwordAdmin":"","admins":[],"scenarioId":"","maxPlayers":64,"visible":true,"crossPlatform":false,"supportedPlatforms":["PLATFORM_PC"],"gameProperties":{"serverMaxViewDistance":1600,"serverMinGrassDistance":50,"networkViewDistance":1500,"disableThirdPerson":false,"fastValidation":true,"battlEye":true,"VONDisableUI":false,"VONDisableDirectSpeechUI":false,"VONCanTransmitCrossFaction":false},"mods":[]},"operating":{"joinQueue":{"maxSize":10}}};
+
+// Load blank default config
+populateForm(blankConfig);
+document.getElementById('status-text').textContent = 'NEW CONFIG';
+</script>
+</body>
+</html>
